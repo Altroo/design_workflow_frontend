@@ -1,7 +1,6 @@
 'use client';
 
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { LanguageContext } from '@/contexts/languageContext';
 
 type OpenPdf = (blob: Blob, filename?: string) => void;
@@ -22,19 +21,23 @@ export const PdfPreviewProvider = ({ children }: { children: ReactNode }) => {
 	return (
 		<PdfPreviewContext.Provider value={openPdf}>
 			{children}
-			{preview && (
-				<Dialog open onClose={closePdf} fullWidth maxWidth="lg" slotProps={{ paper: { sx: { height: '90dvh' } } }}>
-					<PdfPreviewContent {...preview} onClose={closePdf} />
-				</Dialog>
-			)}
+			{preview && <PdfPreviewDialog {...preview} onClose={closePdf} />}
 		</PdfPreviewContext.Provider>
 	);
 };
 
-const PdfPreviewContent = ({ blob, filename, onClose }: { blob: Blob; filename: string; onClose: () => void }) => {
+const PdfPreviewDialog = ({ blob, filename, onClose }: { blob: Blob; filename: string; onClose: () => void }) => {
 	const { t } = useContext(LanguageContext);
+	const titleId = useId();
+	const dialog = useRef<HTMLDialogElement>(null);
 	const frame = useRef<HTMLIFrameElement>(null);
 	const download = useRef<HTMLAnchorElement>(null);
+
+	useEffect(() => {
+		const element = dialog.current;
+		element?.showModal();
+		return () => element?.close();
+	}, []);
 
 	useEffect(() => {
 		const pdf = blob.type === 'application/pdf' ? blob : blob.slice(0, blob.size, 'application/pdf');
@@ -45,23 +48,33 @@ const PdfPreviewContent = ({ blob, filename, onClose }: { blob: Blob; filename: 
 	}, [blob]);
 
 	return (
-		<>
-			<DialogTitle>{t.pdf.previewTitle}</DialogTitle>
-			<DialogContent dividers sx={{ display: 'flex', p: 0 }}>
+		<dialog
+			ref={dialog}
+			aria-labelledby={titleId}
+			className="app-card m-auto h-[90dvh] w-[calc(100%_-_2rem)] max-w-6xl overflow-hidden border border-(--line) bg-(--surface) text-(--ink) backdrop:bg-black/50"
+			onCancel={(event) => {
+				event.preventDefault();
+				onClose();
+			}}
+		>
+			<div className="flex h-full flex-col">
+				<h2 id={titleId} className="border-b border-(--line) px-4 py-3 text-base font-semibold">
+					{t.pdf.previewTitle}
+				</h2>
 				{navigator.pdfViewerEnabled === false ? (
-					<Typography sx={{ p: 2 }}>{t.pdf.previewUnavailable}</Typography>
+					<p className="flex-1 p-4">{t.pdf.previewUnavailable}</p>
 				) : (
-					<Box component="iframe" ref={frame} title={t.pdf.previewTitle} sx={{ flex: 1, minWidth: 0, border: 0 }} />
+					<iframe ref={frame} title={t.pdf.previewTitle} className="block min-h-0 w-full flex-1 border-0" />
 				)}
-			</DialogContent>
-			<DialogActions>
-				<Button component="a" ref={download} download={filename}>
-					{t.pdf.download}
-				</Button>
-				<Button onClick={onClose} autoFocus>
-					{t.common.close}
-				</Button>
-			</DialogActions>
-		</>
+				<footer className="flex flex-wrap justify-end gap-2 border-t border-(--line) px-4 py-3">
+					<a ref={download} download={filename} className="app-button app-button-secondary">
+						{t.pdf.download}
+					</a>
+					<button type="button" className="app-button" onClick={onClose} autoFocus>
+						{t.common.close}
+					</button>
+				</footer>
+			</div>
+		</dialog>
 	);
 };

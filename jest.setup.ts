@@ -11,13 +11,5 @@ jest.mock('next-auth/react', () => ({
 	signOut: jest.fn(),
 }));
 
-// --- Mock MUI TouchRipple ---
-jest.mock('@mui/material/ButtonBase/TouchRipple', () => {
-	return {
-		__esModule: true,
-		default: () => null,
-	};
-});
-
 // --- TextEncoder polyfill ---
 global.TextEncoder = TextEncoder;
