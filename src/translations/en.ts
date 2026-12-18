@@ -1004,6 +1004,9 @@ export const en: TranslationDictionary = {
 		ssoLoginFailed: 'Sign-in through the portal failed. Please try again from the portal.',
 	},
 	pdf: {
+		previewTitle: 'PDF preview',
+		download: 'Download PDF',
+		previewUnavailable: 'This browser cannot display the PDF here. Download it to open or print it.',
 		generatePdf: 'PDF Generation',
 		chooseLanguage: 'Choose the language in which you want to generate the PDF document.',
 		french: 'Français',

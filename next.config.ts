@@ -129,6 +129,7 @@ const nextConfig: NextConfig = {
 							`media-src 'self' https://design-workflow-api.elbouazzatiholding.ma blob:${isDev ? ' http://localhost:8004 http://127.0.0.1:8004' : ''}`,
 							`connect-src 'self' https://design-workflow-api.elbouazzatiholding.ma wss://design-workflow-api.elbouazzatiholding.ma${isDev ? ' http://localhost:8004 http://127.0.0.1:8004 ws://localhost:8004 ws://127.0.0.1:8004' : ''}`,
 
+							"frame-src 'self' blob:",
 							"frame-ancestors 'self'",
 							"base-uri 'self'",
 							"form-action 'self'",

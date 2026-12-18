@@ -3,7 +3,7 @@ import { AvatarBadge, Chip, EmptyState, FieldLabel } from '@/components/shared/w
 import { formatReportDate, formatReportHours, reportRemainingLabel } from '@/utils/workflow/workflowReportFormatting';
 import { WorkflowReportDuration } from './workflowReportDuration';
 import { WorkflowReportSummary } from './workflowReportSummary';
-import { openReportPdf } from '@/utils/workflow/workflowReportExport';
+import { usePdfPreview } from '@/providers/pdfPreviewProvider';
 import { STATUS_COLUMNS } from '@/components/shared/workflow/boardAppearance';
 import {
 	WorkflowDateField as DateField,
@@ -52,6 +52,7 @@ export const WorkflowReport = ({
 	>;
 }) => {
 	const { onError } = useToast();
+	const openPdf = usePdfPreview();
 	const [isOpeningPdf, setIsOpeningPdf] = useState(false);
 	const reportChartsMounted = useIsClient();
 	const {
@@ -213,7 +214,8 @@ export const WorkflowReport = ({
 	const exportPdfReport = async () => {
 		setIsOpeningPdf(true);
 		try {
-			await openReportPdf({
+			const { createReportPdf } = await import('@/utils/workflow/workflowReportPdf');
+			const blob = await createReportPdf({
 				dateWindow,
 				scopeLabel: reportScopeLabel,
 				generatedAt,
@@ -225,14 +227,13 @@ export const WorkflowReport = ({
 				labelFor,
 				riskLabelFor,
 			});
-		} catch (error) {
+			openPdf(blob, `${printableReportCopy.title}.pdf`);
+		} catch {
 			onError(
-				error instanceof Error && error.message === 'PDF_POPUP_BLOCKED'
-					? messageFor('Autorisez les fenêtres contextuelles pour ouvrir le PDF.', 'Allow pop-ups to open the PDF.')
-					: messageFor(
-							'Impossible de générer le PDF. Veuillez réessayer.',
-							'Could not generate the PDF. Please try again.',
-						),
+				messageFor(
+					'Impossible de générer le PDF. Veuillez réessayer.',
+					'Could not generate the PDF. Please try again.',
+				),
 			);
 		} finally {
 			setIsOpeningPdf(false);

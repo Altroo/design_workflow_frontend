@@ -306,6 +306,9 @@ export type TranslationDictionary = {
 		ssoLoginFailed: string;
 	};
 	pdf: {
+		previewTitle: string;
+		download: string;
+		previewUnavailable: string;
 		generatePdf: string;
 		chooseLanguage: string;
 		french: string;

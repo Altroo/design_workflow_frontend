@@ -1050,6 +1050,9 @@ export const fr: TranslationDictionary = {
 		ssoLoginFailed: 'La connexion via le portail a échoué. Veuillez réessayer depuis le portail.',
 	},
 	pdf: {
+		previewTitle: 'Aperçu du PDF',
+		download: 'Télécharger le PDF',
+		previewUnavailable: 'Ce navigateur ne peut pas afficher le PDF ici. Téléchargez-le pour l’ouvrir ou l’imprimer.',
 		generatePdf: 'Génération du PDF',
 		chooseLanguage: 'Choisissez la langue dans laquelle vous souhaitez générer le document PDF.',
 		french: 'Français',

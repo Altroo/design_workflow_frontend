@@ -13,13 +13,16 @@ import {
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import DesignWorkflowShell from '@/components/pages/design-workflow/designWorkflowShell';
-import { openReportPdf } from '@/utils/workflow/workflowReportExport';
+import { createReportPdf } from '@/utils/workflow/workflowReportPdf';
 import { en } from '@/translations/en';
 
-jest.mock('@/utils/workflow/workflowReportExport', () => ({
-	...jest.requireActual('@/utils/workflow/workflowReportExport'),
-	openReportPdf: jest.fn().mockResolvedValue(undefined),
+jest.mock('@/utils/workflow/workflowReportPdf', () => ({
+	createReportPdf: jest.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' })),
 }));
+
+const mockOpenPdf = jest.fn();
+jest.mock('@/providers/pdfPreviewProvider', () => ({ usePdfPreview: () => mockOpenPdf }));
+
 
 it('offers only a PDF viewer and passes the selected scope and all report data', async () => {
 	const user = userEvent.setup();
@@ -29,7 +32,8 @@ it('offers only a PDF viewer and passes the selected scope and all report data',
 	expect(screen.queryByRole('button', { name: 'Export CSV' })).not.toBeInTheDocument();
 	expect(screen.queryByRole('button', { name: 'Export analytics' })).not.toBeInTheDocument();
 	await user.click(screen.getByRole('button', { name: en.workflow.buttons.exportPdf }));
-	expect(openReportPdf).toHaveBeenCalledWith(
+	await waitFor(() => expect(mockOpenPdf).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/\.pdf$/)));
+	expect(createReportPdf).toHaveBeenCalledWith(
 		expect.objectContaining({
 			scopeLabel: projectSummary.name,
 			timeReport: reportRows,
@@ -63,15 +67,12 @@ it('flags exhausted estimates on screen', () => {
 	expect(screen.getByText(`1 ${en.workflow.labels.reportExhaustedTasks}`)).toBeVisible();
 	expect(document.querySelector('.workflow-report-load')).toHaveTextContent('—');
 });
-it.each([
-	['PDF_POPUP_BLOCKED', 'Allow pop-ups to open the PDF.'],
-	['Font generation failure', 'Could not generate the PDF. Please try again.'],
-])('explains the actual PDF error: %s', async (error, message) => {
+it('reports a PDF generation failure', async () => {
 	mockProfile(manager);
-	jest.mocked(openReportPdf).mockRejectedValueOnce(new Error(error));
+	jest.mocked(createReportPdf).mockRejectedValueOnce(new Error('Font generation failure'));
 	render(<DesignWorkflowShell title="Time report" variant="report-time" />);
 	await userEvent.click(screen.getByRole('button', { name: en.workflow.buttons.exportPdf }));
-	await waitFor(() => expect(mockOnError).toHaveBeenCalledWith(message));
+	await waitFor(() => expect(mockOnError).toHaveBeenCalledWith('Could not generate the PDF. Please try again.'));
 });
 it.each(['time-loading', 'analytics-loading', 'time-error', 'analytics-error', 'missing-data'])(
 	'prevents incomplete or stale exports during %s',
